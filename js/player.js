@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -149,6 +150,8 @@ export class Player {
     // Pivot group scaled on Y when crouching so the whole body squashes down from the feet.
     this.bodyPivot = new THREE.Group();
     this.group.add(this.bodyPivot);
+    this.characterModel = null;
+    this._loadCharacterModel();
 
     const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe0803a, roughness: 0.6, metalness: 0.05 });
     const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.35, metalness: 0.3 });
@@ -218,6 +221,15 @@ export class Player {
     this.leftArm = makeArm(-0.34);
     this.rightArm = makeArm(0.34);
 
+    bodyMesh.visible = false;
+    head.visible = false;
+    visor.visible = false;
+    pack.visible = false;
+    this.leftLeg.hip.visible = false;
+    this.rightLeg.hip.visible = false;
+    this.leftArm.shoulder.visible = false;
+    this.rightArm.shoulder.visible = false;
+
     // --- Held items: one placeholder per item kind, only one visible at a time ---
     // Rifle: long thin box held at the right hip.
     const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.7), darkMaterial);
@@ -266,6 +278,35 @@ export class Player {
     this.setHeldItem('rifle');
     this.group.position.copy(this.position);
     scene.add(this.group);
+  }
+
+  _loadCharacterModel() {
+    const loader = new GLTFLoader();
+    loader.load(
+      `${import.meta.env.BASE_URL}skm_uefn_mannequin.glb`,
+      (gltf) => {
+        const model = gltf.scene;
+        model.traverse((mesh) => {
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        });
+
+        model.updateMatrixWorld(true);
+        model.rotation.y = Math.PI;
+
+        model.updateMatrixWorld(true);
+        const scaledBounds = new THREE.Box3().setFromObject(model);
+        model.position.y -= scaledBounds.min.y;
+
+        this.characterModel = model;
+        this.bodyPivot.add(model);
+      },
+      undefined,
+      (error) => {
+        console.error('Failed to load replacement character model:', error);
+      }
+    );
   }
 
   /** Show only the mesh for the held item kind ('rifle' | 'shotgun' | 'pickaxe' | 'consumable' | 'none'). */
