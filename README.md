@@ -1,16 +1,50 @@
-# BoxBattles
+# BOXBATTLES
 
-BoxBattles is a browser-based game. The Three.js and Rapier npm packages are installed during the build and bundled into the site; players do not need to install npm, packages, or other software.
+> Drop in. Build fast. Be the last one standing.
 
-## Run locally
+**BoxBattles** is a browser-based island builder and shooter. Grab your gear, move through the arena, and build your way into the fight.
+
+## Play
+
+**[Launch BoxBattles](https://cosmicbee135.github.io/boxbattles/)**
+
+Click **Click to Play** to enter the game. The game runs in your browser—there is no app to install and no npm packages downloaded to players' devices.
+
+| Key / input | Action |
+| --- | --- |
+| `W` `A` `S` `D` | Move |
+| Mouse | Look around |
+| Left-click | Swing, fire, use an item, or place a build |
+| Right-click | Aim |
+| `Space` | Jump |
+| `Shift` | Crouch |
+| `1` | Equip harvesting tool |
+| `2`–`6` / mouse wheel | Choose an inventory slot |
+| `Q` | Toggle build mode |
+| `Z` `X` `C` `V` | Choose wall, floor, ramp, or roof |
+| `R` | Reload or rotate a ramp |
+| `G` | Edit the build you're looking at |
+| `Esc` | Release the mouse |
+
+Hold left-click to place builds quickly. In edit mode, drag across tiles and release to apply; right-click resets the edit.
+
+## Chromebook & browser
+
+BoxBattles is a static website. Three.js and Rapier are bundled into the site when it is built, so players do not need to install software, npm, or game packages. The game needs a modern browser with **WebGL** and **Pointer Lock** support. On a managed Chromebook, the administrator may need to allow the site or those browser features.
+
+## Run and build
+
+Requires Node.js for development/building only:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Create a production build with `npm run build`. GitHub Actions also builds and deploys `dist/` to [the GitHub Pages site](https://cosmicbee135.github.io/boxbattles/) whenever changes are pushed to `main`.
+Create the production site in `dist/`:
 
-If Pages is still configured to publish from a branch, a repository administrator must change **Settings → Pages → Build and deployment → Source** to **GitHub Actions** once. Then rerun the **Deploy to GitHub Pages** workflow.
+```sh
+npm run build
+```
 
-Players need a modern browser with WebGL and Pointer Lock support. Managed Chromebooks may also require the administrator to allow the site and these browser features.
+Pushes to `main` build and deploy the site to GitHub Pages with the workflow in `.github/workflows/deploy-pages.yml`.
