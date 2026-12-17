@@ -5,6 +5,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch to build and publish
+        required: true
+        type: choice
+        options:
+          - main
+          - prototype/classic-sway
+        default: main
 
 permissions:
   contents: read
@@ -21,6 +30,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

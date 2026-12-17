@@ -48,3 +48,5 @@ npm run build
 ```
 
 Pushes to `main` build and deploy the site to GitHub Pages with the workflow in `.github/workflows/deploy-pages.yml`.
+
+To temporarily preview the `prototype/classic-sway` branch at the same Pages URL, manually run **Deploy to GitHub Pages** from the `main` branch and choose that branch under **Branch to build and publish**. This replaces the live version; choose `main` and run the workflow again to restore it.
