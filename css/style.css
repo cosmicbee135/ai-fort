@@ -1,0 +1,545 @@
+/* ---------- Base reset: full-window canvas, no scrollbars, no text selection while playing ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1620;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- HUD layer: sits above the canvas but lets all mouse events through ---------- */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Red vignette shown briefly when taking damage (opacity driven from JS) */
+#damage-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 0, 0, 0) 55%, rgba(200, 0, 0, 0.55) 100%);
+}
+
+#fps {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+#mode-label {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#mode-label.build {
+  background: rgba(40, 140, 230, 0.55);
+}
+
+/* Edit-mode hint / invalid-shape message, under the mode label */
+#edit-status {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(20, 60, 110, 0.65);
+  color: #fff;
+}
+#edit-status:empty { display: none; }
+#edit-status.bad { background: rgba(130, 20, 20, 0.75); }
+
+#controls-hint {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* ---------- Crosshair: a zero-size anchor at screen center; lines are offset by --spread ---------- */
+#crosshair {
+  --spread: 6px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+#crosshair .ch-line {
+  position: absolute;
+  background: #ffffff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+#crosshair .ch-top {
+  width: 2px;
+  height: 8px;
+  left: -1px;
+  top: calc(-1 * (var(--spread) + 8px));
+}
+
+#crosshair .ch-bottom {
+  width: 2px;
+  height: 8px;
+  left: -1px;
+  top: var(--spread);
+}
+
+#crosshair .ch-left {
+  width: 8px;
+  height: 2px;
+  top: -1px;
+  left: calc(-1 * (var(--spread) + 8px));
+}
+
+#crosshair .ch-right {
+  width: 8px;
+  height: 2px;
+  top: -1px;
+  left: var(--spread);
+}
+
+#crosshair .ch-dot {
+  width: 3px;
+  height: 3px;
+  left: -1.5px;
+  top: -1.5px;
+  border-radius: 50%;
+}
+
+/* Build mode, the harvesting tool and consumables only show the center dot */
+#crosshair.dot-only .ch-line:not(.ch-dot) {
+  display: none;
+}
+
+/* Brief red flash when a hit damages a build piece */
+#crosshair.hit .ch-line {
+  background: #ff4d4d;
+}
+
+/* ---------- Center action bar (reload / consumable progress) ---------- */
+#action-bar {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 46px);
+  transform: translateX(-50%);
+  width: 180px;
+  text-align: center;
+  display: none;
+}
+
+#action-bar.visible {
+  display: block;
+}
+
+#action-bar .action-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+#action-bar .action-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+#action-bar .action-fill {
+  height: 100%;
+  width: 0%;
+  background: #ffffff;
+}
+
+/* ---------- Elimination banner ---------- */
+#eliminated {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  display: none;
+}
+
+#eliminated.visible {
+  display: block;
+}
+
+#eliminated .elim-title {
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ff5a5a;
+}
+
+#eliminated .elim-reason {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* ---------- Bottom-left loadout: build bar stacked above the inventory ---------- */
+#loadout {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+#build-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#build-bar {
+  display: flex;
+  gap: 6px;
+  opacity: 0.55; /* dimmed in combat, full strength in build mode */
+  transition: opacity 0.15s;
+}
+
+#build-bar.active-mode {
+  opacity: 1;
+}
+
+#build-bar .slot {
+  width: 54px;
+  padding: 6px 0 4px;
+  border-radius: 6px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+}
+
+#build-bar.active-mode .slot.active {
+  background: rgba(40, 140, 230, 0.6);
+  border-color: #9fd8ff;
+}
+
+#build-bar .key {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+#build-bar .name {
+  display: block;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+#rotate-label {
+  font-size: 11px;
+  opacity: 0.8;
+  visibility: hidden;
+}
+
+#rotate-label.visible {
+  visibility: visible;
+}
+
+/* Inventory row: harvesting tool + 5 slots */
+#inventory {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.inv-slot {
+  --rarity: transparent;
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 6px;
+  background: linear-gradient(to top, var(--rarity) 0, var(--rarity) 5px, rgba(10, 18, 28, 0.62) 5px);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  transition: transform 0.1s, border-color 0.1s;
+}
+
+/* Small gap separating the harvesting tool from the five item slots */
+.inv-slot.tool {
+  margin-right: 8px;
+}
+
+.inv-slot.selected {
+  border-color: #ffffff;
+  transform: translateY(-6px) scale(1.06);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+.inv-slot.empty {
+  background: rgba(10, 18, 28, 0.35);
+}
+
+.inv-key {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.inv-icon {
+  position: absolute;
+  inset: 9px 8px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inv-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: #ffffff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+.inv-count {
+  position: absolute;
+  right: 5px;
+  bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Bottom-center vitals ---------- */
+#vitals {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  width: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#item-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+
+#item-name {
+  font-size: 14px;
+}
+
+#ammo {
+  font-variant-numeric: tabular-nums;
+}
+
+#ammo-mag {
+  font-size: 22px;
+}
+
+#ammo-reserve {
+  font-size: 13px;
+  opacity: 0.7;
+  margin-left: 6px;
+}
+
+.vital {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vital-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.vital-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.vital .bar {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.vital .bar-trail,
+.vital .bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0%;
+}
+
+.vital .bar-trail {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* Quarter tick marks drawn over the fill */
+.vital .bar-ticks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(25% - 1px),
+    rgba(0, 0, 0, 0.35) calc(25% - 1px),
+    rgba(0, 0, 0, 0.35) 25%
+  );
+}
+
+.vital.shield .bar-fill {
+  background: linear-gradient(to bottom, #6fb8ff, #2f7fe0);
+}
+
+.vital.shield .vital-icon svg {
+  fill: #6fb8ff;
+}
+
+.vital.health .bar-fill {
+  background: linear-gradient(to bottom, #7be07b, #36a83a);
+}
+
+.vital.health .vital-icon svg {
+  fill: #7be07b;
+}
+
+.vital-value {
+  width: 30px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.vital-max {
+  width: 36px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* ---------- Click-to-play overlay ---------- */
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(10, 30, 50, 0.7), rgba(5, 10, 20, 0.92));
+  cursor: pointer;
+  z-index: 10;
+}
+
+#overlay.hidden {
+  display: none;
+}
+
+#overlay .panel {
+  width: min(540px, 92vw);
+  padding: 28px 32px;
+  border-radius: 12px;
+  background: rgba(15, 28, 42, 0.92);
+  border: 1px solid rgba(159, 216, 255, 0.25);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+#overlay h1 {
+  font-size: 30px;
+  letter-spacing: 0.04em;
+}
+
+#overlay .subtitle {
+  margin: 4px 0 18px;
+  opacity: 0.7;
+  font-size: 14px;
+}
+
+#play-button {
+  padding: 12px 40px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0b1620;
+  background: #9fd8ff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#play-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#overlay .controls-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  margin-top: 22px;
+  text-align: left;
+  font-size: 13px;
+}
+
+#overlay .controls-grid span:nth-child(odd) {
+  font-weight: 700;
+  color: #9fd8ff;
+  white-space: nowrap;
+}
+
+#overlay .note {
+  margin-top: 16px;
+  font-size: 12px;
+  opacity: 0.6;
+}
