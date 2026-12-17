@@ -10,6 +10,10 @@
 
 Click **Click to Play** to enter the game. The game runs in your browser—there is no app to install and no npm packages downloaded to players' devices.
 
+## Classic-sway prototype
+
+The `prototype/classic-sway` branch adds a temporary four-limb placeholder with an exaggerated, movement-reactive gait and pickaxe sway. The character asset and authored animations can replace this procedural prototype later.
+
 | Key / input | Action |
 | --- | --- |
 | `W` `A` `S` `D` | Move |
