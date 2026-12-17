@@ -52,6 +52,8 @@ export class Player {
     this.visualHeight = PLAYER_CONFIG.standHeight;
     this.heldKind = 'rifle'; // which placeholder item mesh is visible
     this.swingTimer = 0; // > 0 while a harvesting-tool swing animation plays
+    this.gaitPhase = 0;
+    this.gaitWeight = 0;
 
     // Solve v = sqrt(2 * g * h) so the jump apex lands exactly at jumpHeight under our gravity.
     // sqrt(2 * 22 * 1.2) ≈ 7.27 m/s initial upward velocity.
@@ -152,23 +154,69 @@ export class Player {
     const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.35, metalness: 0.3 });
     const packMaterial = new THREE.MeshStandardMaterial({ color: 0x3f6b4a, roughness: 0.8 });
 
-    // CapsuleGeometry(radius, length) where length is the straight middle section (1.8 - 0.8 = 1.0).
+    // Keep the placeholder torso compact so the animated arms and legs read clearly.
     const bodyMesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(cfg.radius, cfg.standHeight - 2 * cfg.radius, 6, 16),
+      new THREE.CapsuleGeometry(0.31, 0.42, 4, 12),
       bodyMaterial
     );
-    bodyMesh.position.y = cfg.standHeight / 2; // capsule geometry is centered, so lift it onto the feet
+    bodyMesh.position.y = 1.17;
     bodyMesh.castShadow = true;
 
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), bodyMaterial);
+    head.position.y = 1.62;
+    head.castShadow = true;
+
     // Visor on the -Z side marks the "front" of the character (Three.js forward is -Z).
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.12), darkMaterial);
-    visor.position.set(0, 1.5, -0.36);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.08), darkMaterial);
+    visor.position.set(0, 1.64, -0.19);
     visor.castShadow = true;
 
     // Backpack on the +Z side makes the facing direction readable from behind.
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.25), packMaterial);
-    pack.position.set(0, 1.15, 0.42);
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.22), packMaterial);
+    pack.position.set(0, 1.15, 0.32);
     pack.castShadow = true;
+
+    const makeCapsule = (radius, length, material) => {
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), material);
+      mesh.position.y = -(radius + length / 2);
+      mesh.castShadow = true;
+      return mesh;
+    };
+
+    // Articulated limbs are a temporary stand-in for the animated character asset.
+    const makeLeg = (x) => {
+      const hip = new THREE.Group();
+      hip.position.set(x, 0.78, 0);
+      hip.add(makeCapsule(0.12, 0.22, darkMaterial));
+
+      const knee = new THREE.Group();
+      knee.position.y = -0.42;
+      knee.add(makeCapsule(0.08, 0.22, darkMaterial));
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.3), darkMaterial);
+      boot.position.set(0, -0.34, -0.07);
+      boot.castShadow = true;
+      knee.add(boot);
+      hip.add(knee);
+      this.bodyPivot.add(hip);
+      return { hip, knee };
+    };
+
+    const makeArm = (x) => {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(x, 1.42, 0);
+      shoulder.add(makeCapsule(0.09, 0.22, bodyMaterial));
+      const elbow = new THREE.Group();
+      elbow.position.y = -0.36;
+      elbow.add(makeCapsule(0.07, 0.16, bodyMaterial));
+      shoulder.add(elbow);
+      this.bodyPivot.add(shoulder);
+      return { shoulder, elbow };
+    };
+
+    this.leftLeg = makeLeg(-0.17);
+    this.rightLeg = makeLeg(0.17);
+    this.leftArm = makeArm(-0.34);
+    this.rightArm = makeArm(0.34);
 
     // --- Held items: one placeholder per item kind, only one visible at a time ---
     // Rifle: long thin box held at the right hip.
@@ -194,10 +242,10 @@ export class Player {
     const headMaterial = new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.4, metalness: 0.6 });
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.8, 8), handleMaterial);
     handle.position.y = 0.35; // handle extends upward from the hand
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.55), headMaterial);
-    head.position.set(0, 0.72, -0.05);
-    pickaxe.add(handle, head);
-    pickaxe.position.set(0.4, 1.0, -0.15);
+    const pickaxeHead = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.55), headMaterial);
+    pickaxeHead.position.set(0, 0.72, -0.05);
+    pickaxe.add(handle, pickaxeHead);
+    pickaxe.position.set(0.03, -0.52, -0.08);
     pickaxe.rotation.x = -0.25; // resting pose: tilted slightly forward
     pickaxe.scale.setScalar(1.7); // the harvesting tool is the biggest item
     pickaxe.traverse((m) => (m.castShadow = true));
@@ -213,7 +261,8 @@ export class Player {
     this.heldMeshes = { rifle, shotgun, pickaxe, consumable };
     this.pickaxePivot = pickaxe;
 
-    this.bodyPivot.add(bodyMesh, visor, pack, rifle, shotgun, pickaxe, consumable);
+    this.rightArm.shoulder.add(pickaxe);
+    this.bodyPivot.add(bodyMesh, head, visor, pack, rifle, shotgun, consumable);
     this.setHeldItem('rifle');
     this.group.position.copy(this.position);
     scene.add(this.group);
@@ -447,6 +496,39 @@ export class Player {
     this.facingYaw += diff * (1 - Math.exp(-turnRate * dt));
     this.group.rotation.y = this.facingYaw;
 
+    const horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+    const maxSpeed = this.crouched ? PLAYER_CONFIG.crouchSpeed : PLAYER_CONFIG.walkSpeed;
+    const speedFactor = THREE.MathUtils.clamp(horizontalSpeed / maxSpeed, 0, 1);
+    const gaitTarget = horizontalSpeed > 0.12 ? speedFactor : 0;
+    this.gaitWeight += (gaitTarget - this.gaitWeight) * (1 - Math.exp(-10 * dt));
+    if (this.gaitWeight > 0.001) {
+      this.gaitPhase += dt * Math.PI * 2 * (0.9 + speedFactor * 0.9);
+    }
+
+    // Convert velocity to the character's local space for a readable 8-way stride.
+    const sinYaw = Math.sin(this.facingYaw);
+    const cosYaw = Math.cos(this.facingYaw);
+    const localRight = cosYaw * this.velocity.x - sinYaw * this.velocity.z;
+    const localForward = -(sinYaw * this.velocity.x + cosYaw * this.velocity.z);
+    const strafe = THREE.MathUtils.clamp(localRight / maxSpeed, -1, 1) * this.gaitWeight;
+    const backwards = localForward < -0.35 ? -1 : 1;
+    const leftStride = Math.sin(this.gaitPhase) * this.gaitWeight * backwards;
+    const rightStride = -leftStride;
+    const swingBlend = this.swingTimer > 0 ? 0.2 : 1;
+
+    // Exaggerated opposing limbs, knee lift, and a soft double-bounce on each step.
+    this.leftLeg.hip.rotation.x = leftStride * 0.78 + strafe * 0.18;
+    this.rightLeg.hip.rotation.x = rightStride * 0.78 + strafe * 0.18;
+    this.leftLeg.knee.rotation.x = Math.max(0, Math.cos(this.gaitPhase)) * 0.72 * this.gaitWeight;
+    this.rightLeg.knee.rotation.x = Math.max(0, -Math.cos(this.gaitPhase)) * 0.72 * this.gaitWeight;
+    this.leftArm.shoulder.rotation.x = -leftStride * 0.48 * swingBlend;
+    this.rightArm.shoulder.rotation.x = -rightStride * 0.48 * swingBlend;
+    this.leftArm.shoulder.rotation.z = -strafe * 0.12;
+    this.rightArm.shoulder.rotation.z = -strafe * 0.12;
+    this.bodyPivot.position.y = Math.abs(Math.sin(this.gaitPhase * 2)) * 0.055 * this.gaitWeight;
+    this.bodyPivot.rotation.z = -strafe * 0.06
+      + Math.sin(this.gaitPhase) * 0.035 * this.gaitWeight;
+
     // Harvesting-tool swing: wind up backward, strike forward, then settle back to rest.
     // Positive rotation.x tips the tool's top toward +Z (behind the player), negative swings it forward.
     if (this.swingTimer > 0) {
@@ -458,8 +540,10 @@ export class Player {
       else angle = THREE.MathUtils.lerp(-1.3, -0.25, (t - 0.6) / 0.4); // recover
       this.pickaxePivot.rotation.x = angle;
     } else {
-      this.pickaxePivot.rotation.x = -0.25;
+      this.pickaxePivot.rotation.x = -0.25 + Math.sin(this.gaitPhase + Math.PI / 2) * 0.32 * this.gaitWeight;
     }
+    this.pickaxePivot.rotation.y = Math.sin(this.gaitPhase) * 0.14 * this.gaitWeight;
+    this.pickaxePivot.rotation.z = Math.cos(this.gaitPhase) * 0.12 * this.gaitWeight;
   }
 
   /**
