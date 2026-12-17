@@ -309,7 +309,7 @@ async function init() {
 }
 
 init().catch((error) => {
-  console.error('Failed to start BoxBattles:', error);
+  console.error('Failed to start AI-FORT:', error);
   const playButton = document.getElementById('play-button');
   playButton.disabled = true;
   playButton.textContent = 'Unable to load game';

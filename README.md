@@ -1,12 +1,12 @@
-# BOXBATTLES
+# AI-FORT
 
 > Drop in. Build fast. Be the last one standing.
 
-**BoxBattles** is a browser-based island builder and shooter. Grab your gear, move through the arena, and build your way into the fight.
+**AI-FORT** is a browser-based island builder and shooter. Grab your gear, move through the arena, and build your way into the fight.
 
 ## Play
 
-**[Launch BoxBattles](https://cosmicbee135.github.io/boxbattles/)**
+**[Launch AI-FORT](https://cosmicbee135.github.io/ai-fort/)**
 
 Click **Click to Play** to enter the game. The game runs in your browser—there is no app to install and no npm packages downloaded to players' devices.
 
@@ -34,7 +34,7 @@ Hold left-click to place builds quickly. In edit mode, drag across tiles and rel
 
 ## Chromebook & browser
 
-BoxBattles is a static website. Three.js and Rapier are bundled into the site when it is built, so players do not need to install software, npm, or game packages. The game needs a modern browser with **WebGL** and **Pointer Lock** support. On a managed Chromebook, the administrator may need to allow the site or those browser features.
+AI-FORT is a static website. Three.js and Rapier are bundled into the site when it is built, so players do not need to install software, npm, or game packages. The game needs a modern browser with **WebGL** and **Pointer Lock** support. On a managed Chromebook, the administrator may need to allow the site or those browser features.
 
 ## Run and build
 
