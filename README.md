@@ -6,7 +6,7 @@
 
 ## Play
 
-**[Launch AI-FORT](https://cosmicbee135.github.io/ai-fort/)**
+**[Launch AI-FORT](https://ai-fort.cosmicbee135.workers.dev/)**
 
 Click **Click to Play** to enter the game. The game runs in your browser—there is no app to install and no npm packages downloaded to players' devices.
 
@@ -51,6 +51,8 @@ Create the production site in `dist/`:
 npm run build
 ```
 
-Pushes to `main` build and deploy the site to GitHub Pages with the workflow in `.github/workflows/deploy-pages.yml`.
+Pushes to `main` build and deploy the site to Cloudflare Workers with the workflow in `.github/workflows/deploy-cloudflare.yml`. The repository needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets. The Cloudflare deploy uses `wrangler.jsonc` and serves the built `dist/` files at the Worker URL.
+
+The GitHub Pages workflow remains available and keeps the project path configured for that host. Cloudflare hosting deploys the browser game only; it does not add multiplayer networking or a game server.
 
 To temporarily preview the `prototype/classic-sway` branch at the same Pages URL, manually run **Deploy to GitHub Pages** from the `main` branch and choose that branch under **Branch to build and publish**. This replaces the live version; choose `main` and run the workflow again to restore it.
