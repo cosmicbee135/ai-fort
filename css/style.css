@@ -53,6 +53,18 @@ body {
   opacity: 0.75;
 }
 
+#room-indicator {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
 #mode-label {
   position: absolute;
   top: 14px;
@@ -505,6 +517,57 @@ body {
   margin: 4px 0 18px;
   opacity: 0.7;
   font-size: 14px;
+}
+
+#room-controls {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+#room-controls label,
+#room-status {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.room-join {
+  display: flex;
+  gap: 6px;
+}
+
+#room-code {
+  width: 130px;
+  padding: 8px;
+  border: 1px solid rgba(159, 216, 255, 0.4);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+#room-controls button {
+  padding: 8px 14px;
+  border: 1px solid rgba(159, 216, 255, 0.45);
+  border-radius: 6px;
+  background: rgba(50, 105, 145, 0.8);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#room-controls button:disabled,
+#room-code:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+#room-status {
+  min-height: 1em;
 }
 
 #play-button {

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/ai-fort/',
+  base: process.env.GITHUB_PAGES === 'true' ? '/ai-fort/' : '/',
 });

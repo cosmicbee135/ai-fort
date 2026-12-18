@@ -16,6 +16,7 @@
       <div id="damage-flash"></div>
       <div id="fps">-- FPS</div>
       <div id="mode-label">COMBAT</div>
+      <div id="room-indicator" hidden></div>
       <div id="edit-status"></div>
 
       <!-- Dynamic crosshair: the four lines spread apart with weapon bloom via the --spread CSS variable -->
@@ -86,6 +87,15 @@
       <div class="panel">
         <h1>Island Builder</h1>
         <p class="subtitle">Third-person builder-shooter prototype</p>
+        <div id="room-controls">
+          <button id="create-room-button" type="button" disabled>Create Room</button>
+          <label for="room-code">or enter a room code</label>
+          <div class="room-join">
+            <input id="room-code" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="ABC123" disabled />
+            <button id="join-room-button" type="button" disabled>Join</button>
+          </div>
+          <p id="room-status" role="status">Loading multiplayer…</p>
+        </div>
         <button id="play-button" disabled>Loading physics…</button>
         <div class="controls-grid">
           <span>W A S D</span><span>Move (camera relative)</span>
