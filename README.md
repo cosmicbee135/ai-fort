@@ -51,8 +51,8 @@ Create the production site in `dist/`:
 npm run build
 ```
 
-Pushes to `main` build and deploy the site to Cloudflare Workers with the workflow in `.github/workflows/deploy-cloudflare.yml`. The repository needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets. The Cloudflare deploy uses `wrangler.jsonc` and serves the built `dist/` files at the Worker URL.
+Pushes to `main` build and deploy the site and multiplayer room Worker to Cloudflare with the workflow in `.github/workflows/deploy-cloudflare.yml`. The repository needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets. The Cloudflare deploy uses `wrangler.jsonc` and serves the built `dist/` files at the Worker URL.
 
-The GitHub Pages workflow remains available and keeps the project path configured for that host. Cloudflare hosting deploys the browser game only; it does not add multiplayer networking or a game server.
+The multiplayer prototype lets up to eight players create or join a room with a six-character code and see one another move. Movement is sent by each browser and relayed by a Cloudflare Durable Object; combat, health, and building are not synchronized or server-authoritative yet. The GitHub Pages workflow remains available and keeps the project path configured for that host.
 
 To temporarily preview the `prototype/classic-sway` branch at the same Pages URL, manually run **Deploy to GitHub Pages** from the `main` branch and choose that branch under **Branch to build and publish**. This replaces the live version; choose `main` and run the workflow again to restore it.

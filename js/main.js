@@ -8,6 +8,7 @@ import { EditSystem } from './editing.js';
 import { Effects } from './effects.js';
 import { Health } from './health.js';
 import { Inventory } from './inventory.js';
+import { MultiplayerClient, RemotePlayer, createRoomCode } from './multiplayer.js';
 
 const FIXED_DT = 1 / 60;
 const SPAWN_POINT = new THREE.Vector3(2, 0.1, 6);
@@ -101,6 +102,11 @@ async function init() {
   const app = document.getElementById('app');
   const overlay = document.getElementById('overlay');
   const playButton = document.getElementById('play-button');
+  const createRoomButton = document.getElementById('create-room-button');
+  const joinRoomButton = document.getElementById('join-room-button');
+  const roomCodeInput = document.getElementById('room-code');
+  const roomStatus = document.getElementById('room-status');
+  const roomIndicator = document.getElementById('room-indicator');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87b7d3);
@@ -159,6 +165,75 @@ async function init() {
   };
 
   const player = new Player(scene, world, RAPIER, SPAWN_POINT);
+  const remotePlayers = new Map();
+  let activeRoomCode = null;
+  function updateRoomIndicator() {
+    if (!activeRoomCode) return;
+    roomIndicator.hidden = false;
+    roomIndicator.textContent = `ROOM ${activeRoomCode} · ${remotePlayers.size + 1} PLAYER${remotePlayers.size === 0 ? '' : 'S'}`;
+  }
+
+  const multiplayer = new MultiplayerClient((message) => {
+    if (message.type === 'player' && message.player?.id) {
+      let remote = remotePlayers.get(message.player.id);
+      if (!remote) {
+        remote = new RemotePlayer(scene, message.player);
+        remotePlayers.set(message.player.id, remote);
+        updateRoomIndicator();
+      }
+      remote.setState(message.player);
+    } else if (message.type === 'leave' && typeof message.id === 'string') {
+      const remote = remotePlayers.get(message.id);
+      if (remote) {
+        remote.dispose();
+        remotePlayers.delete(message.id);
+        updateRoomIndicator();
+      }
+    }
+  }, () => {
+    for (const remote of remotePlayers.values()) remote.dispose();
+    remotePlayers.clear();
+    roomIndicator.textContent = 'MULTIPLAYER DISCONNECTED';
+    roomIndicator.hidden = false;
+    roomStatus.textContent = 'Disconnected from the room. Refresh to join another room.';
+  });
+
+  async function connectToRoom(code) {
+    createRoomButton.disabled = true;
+    joinRoomButton.disabled = true;
+    roomCodeInput.disabled = true;
+    roomStatus.textContent = `Joining room ${code}…`;
+    try {
+      const welcome = await multiplayer.connect(code);
+      activeRoomCode = code;
+      player.teleport(new THREE.Vector3(welcome.you.x, welcome.you.y, welcome.you.z));
+      for (const state of welcome.players) {
+        const remote = new RemotePlayer(scene, state);
+        remotePlayers.set(state.id, remote);
+      }
+      updateRoomIndicator();
+      roomStatus.textContent = `Room ${code} is ready. Share the code with friends.`;
+      playButton.textContent = 'Click to Play';
+    } catch (error) {
+      roomStatus.textContent = error.message;
+      createRoomButton.disabled = false;
+      joinRoomButton.disabled = false;
+      roomCodeInput.disabled = false;
+    }
+  }
+
+  createRoomButton.addEventListener('click', () => {
+    const code = createRoomCode();
+    roomCodeInput.value = code;
+    connectToRoom(code);
+  });
+  joinRoomButton.addEventListener('click', () => {
+    connectToRoom(roomCodeInput.value.trim().toUpperCase());
+  });
+  roomCodeInput.addEventListener('input', () => {
+    roomCodeInput.value = roomCodeInput.value.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase();
+  });
+
   const cameraRig = new ThirdPersonCamera(camera, renderer.domElement, world, RAPIER);
   cameraRig.setExcludedCollider(player.collider);
   const health = new Health();
@@ -171,6 +246,7 @@ async function init() {
 
   let mode = 'combat';
   let accumulator = 0;
+  let networkAccumulator = 0;
   let lastTime = performance.now();
 
   const modeLabel = document.getElementById('mode-label');
@@ -207,7 +283,11 @@ async function init() {
 
   playButton.disabled = false;
   playButton.textContent = 'Click to Play';
-  overlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
+  createRoomButton.disabled = false;
+  joinRoomButton.disabled = false;
+  roomCodeInput.disabled = false;
+  roomStatus.textContent = 'Create a room and share its code, or join a room.';
+  playButton.addEventListener('click', () => renderer.domElement.requestPointerLock());
 
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === renderer.domElement;
@@ -285,6 +365,13 @@ async function init() {
     const alpha = Math.min(1, accumulator / FIXED_DT);
     player.updateVisual(frameDt, alpha, cameraRig.yaw, true);
     cameraRig.update(frameDt, player.renderPosition, { aiming, crouched: player.crouched });
+
+    networkAccumulator += frameDt;
+    if (networkAccumulator >= 1 / 10) {
+      networkAccumulator = 0;
+      multiplayer.sendState(player.renderPosition, player.facingYaw);
+    }
+    for (const remote of remotePlayers.values()) remote.update(frameDt);
 
     effects.update(frameDt);
     building.update(frameDt);
